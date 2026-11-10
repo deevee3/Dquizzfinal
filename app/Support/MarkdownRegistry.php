@@ -39,11 +39,20 @@ class MarkdownRegistry
             '/' => [
                 'title' => "D'Quizz - Turn Visitors into Customers",
                 'summary' => "D'Quizz asks your visitors the right questions, scores their answers, and hands you people who already want what you sell.",
-                'ai_summary' => "D'Quizz by Glenride is a quiz funnel and scorecard platform. Creators build interactive quizzes that score answers by fixed rules and capture qualified leads with a personalised result.",
+                'ai_summary' => "D'Quizz turns curious visitors into ready buyers: it asks your visitors the right questions, scores their answers, and hands you people who already want what you sell. From visitor to customer in three steps: ask what matters, let scores do the sorting, give them their answer.",
                 'description' => "D'Quizz asks your visitors the right questions, scores their answers, and hands you people who already want what you sell. Build your first quiz this afternoon.",
-                'updated' => '2026-10-21',
+                'updated' => '2026-11-10',
                 'section' => 'Core pages',
                 'render' => 'renderHome',
+            ],
+            '/how-it-works' => [
+                'title' => "How it works - D'Quizz",
+                'summary' => "You bring the questions. D'Quizz handles the scoring, the follow-up, and the handoff to your sales process.",
+                'ai_summary' => "D'Quizz features: a visual builder, smart scoring, lead capture, analytics, and email campaigns with CSV export. Quizzes work as scorecards, assessments, lead magnets, surveys, waitlists, and qualifiers.",
+                'description' => "How D'Quizz works: build a quiz, let scores sort your prospects, capture leads with analytics, and follow up with built-in email campaigns and CSV export.",
+                'updated' => '2026-11-10',
+                'section' => 'Core pages',
+                'render' => 'renderHowItWorks',
             ],
             '/about' => [
                 'title' => "About - D'Quizz",
@@ -250,6 +259,7 @@ class MarkdownRegistry
         $base = rtrim((string) config('app.url'), '/');
         $links = [
             'Home' => $base.'/',
+            'How it works' => $base.'/how-it-works',
             'Pricing' => $base.'/pricing',
             'About' => $base.'/about',
         ];
@@ -272,13 +282,42 @@ class MarkdownRegistry
         return <<<'MD'
 Stop chasing cold leads. D'Quizz asks your visitors the right questions, scores their answers, and hands you people who already want what you sell. Build your first quiz this afternoon.
 
+Start building free.
+
 ## What you get
 
 - **Qualified** — Leads scored before they reach you.
 - **Segmented** — Every answer tags itself.
 - **Yours** — Your list, your data, no middleman.
 
-## Features
+Plans from $29 a month. See [Pricing](/pricing).
+
+## From visitor to customer in three steps
+
+You bring the questions. D'Quizz handles the scoring, the follow-up, and the handoff to your sales process.
+
+1. **Ask what matters** — Find out budget, timeline, and fit before you ever get on a call.
+2. **Let scores do the sorting** — Hot prospects float to the top. Tire-kickers filter themselves out.
+3. **Give them their answer** — Each quiz taker gets a personalized result that makes your offer the obvious next step.
+
+A form asks for an email. A quiz earns it — and tells you exactly who you're talking to.
+
+Your list stays yours.
+
+[How it works](/how-it-works) · [Pricing](/pricing) · [About](/about)
+
+## Your next customer is one quiz away.
+
+Get started now.
+MD;
+    }
+
+    private static function renderHowItWorks(): string
+    {
+        return <<<'MD'
+You bring the questions. D'Quizz handles the scoring, the follow-up, and the handoff to your sales process.
+
+## What you get
 
 ### Visual Builder
 
@@ -304,7 +343,7 @@ Follow up automatically with built-in email campaigns, and export every lead to 
 
 1. **Ask what matters** — Find out budget, timeline, and fit before you ever get on a call.
 2. **Let scores do the sorting** — Hot prospects float to the top. Tire-kickers filter themselves out.
-3. **Give them their answer** — Each person gets a personalized result that makes your offer the obvious next step.
+3. **Give them their answer** — Each quiz taker gets a personalized result that makes your offer the obvious next step.
 
 ## Built for every use case
 
@@ -319,11 +358,23 @@ Follow up automatically with built-in email campaigns, and export every lead to 
 
 A form asks for an email. A quiz earns it — and tells you exactly who you're talking to.
 
-- **They tell you what they want** — Every answer is a buying signal. You stop guessing what prospects need and start knowing.
-- **They convince themselves** — Answering the right questions sells your prospect on your offer before you say a word.
-- **You get a segmented list** — No more one-size-fits-all follow-up. Every lead arrives tagged by need and readiness.
+### They tell you what they want
 
-Your next customer is one quiz away.
+Every answer is a buying signal. You stop guessing what prospects need and start knowing.
+
+### They convince themselves
+
+Answering the right questions sells your prospect on your offer before you say a word.
+
+### You get a segmented list
+
+No more one-size-fits-all follow-up. Every lead arrives tagged by need and readiness.
+
+## Your next customer is one quiz away.
+
+Build your first quiz today. Your future customers are already clicking.
+
+Get started now.
 MD;
     }
 
@@ -802,7 +853,7 @@ MD;
         Cite as "{$name}" with the canonical HTML URL of the page cited.
 
         [scope]
-        included: /, /about, /pricing, /contact, /privacy, /terms, /q/* (published quizzes only)
+        included: /, /how-it-works, /about, /pricing, /contact, /privacy, /terms, /q/* (published quizzes only)
         excluded: /dashboard, /quizzes/*, /leads/*, /submissions/*, /campaigns/*, /billing*, /subscription, /settings/*, /login, /authenticate, /logout, /api/*, /q/*/results/*
 
         [contact]

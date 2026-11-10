@@ -82,6 +82,15 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
+        @php($markdownHead = \App\Support\MarkdownRegistry::headSignals(request()->path()))
+        @if ($markdownHead)
+            <meta name="ai-summary" content="{{ $markdownHead['ai_summary'] }}">
+            <link rel="alternate" type="text/markdown" href="{{ $markdownHead['markdown_url'] }}">
+        @endif
+        @if (request()->path() === '/')
+            <script type="application/ld+json">{!! json_encode(\App\Support\MarkdownRegistry::jsonLdGraph(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endif
+
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.png" type="image/png">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
