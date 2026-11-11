@@ -155,7 +155,7 @@ export default function Welcome() {
                         A form asks for an email. A quiz earns it — and tells you exactly who you're talking to.
                     </p>
                     <p className="text-slate-500 mt-6">
-                        Lead-generation software like ScoreApp. Your list stays yours.
+                        Your list stays yours.
                     </p>
                 </div>
             </section>
@@ -164,7 +164,6 @@ export default function Welcome() {
             <section className="px-6 pb-16">
                 <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-base font-medium">
                     <Link href="/how-it-works" className="text-[#B84A2B] hover:underline">How it works</Link>
-                    <Link href="/q/drug-shortage-demo" className="text-[#B84A2B] hover:underline">Try the demo quiz</Link>
                     <Link href="/pricing" className="text-[#B84A2B] hover:underline">Pricing</Link>
                     <Link href="/about" className="text-[#B84A2B] hover:underline">About</Link>
                 </div>
