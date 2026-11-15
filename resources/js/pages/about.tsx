@@ -5,7 +5,7 @@ import { Users, Target, Heart, Award } from 'lucide-react';
 export default function About() {
     return (
         <MarketingLayout>
-            <Head title="About - D'Quizz" />
+            <Head title="About" />
             
             <section className="relative pt-20 pb-20 lg:pt-32 lg:pb-32 px-6">
                 <div className="max-w-7xl mx-auto">

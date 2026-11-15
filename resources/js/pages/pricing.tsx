@@ -26,7 +26,7 @@ export default function Pricing() {
 
     return (
         <MarketingLayout>
-            <Head title="Pricing - D'Quizz" />
+            <Head title="Pricing" />
             
             <section className="relative pt-20 pb-20 lg:pt-32 lg:pb-32 px-6">
                 <div className="max-w-7xl mx-auto">

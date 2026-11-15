@@ -5,7 +5,7 @@ import { Globe, Zap } from 'lucide-react';
 export default function Login() {
     return (
         <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#FDF8F4] px-6 text-slate-900">
-            <Head title="Sign In - D'Quizz" />
+            <Head title="Sign In" />
 
             {/* Background Gradients */}
             <div className="pointer-events-none fixed inset-0 z-0">

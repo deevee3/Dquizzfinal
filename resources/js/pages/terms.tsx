@@ -4,7 +4,7 @@ import { Head } from '@inertiajs/react';
 export default function Terms() {
     return (
         <MarketingLayout>
-            <Head title="Terms of Service - D'Quizz" />
+            <Head title="Terms of Service" />
             <section className="relative pt-20 pb-20 lg:pt-28 lg:pb-28 px-6">
                 <div className="max-w-3xl mx-auto">
                     <div className="rounded-[2rem] bg-white border border-slate-100 p-8 lg:p-12 shadow-xl shadow-slate-200/50">

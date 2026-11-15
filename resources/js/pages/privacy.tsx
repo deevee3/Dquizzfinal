@@ -4,7 +4,7 @@ import { Head } from '@inertiajs/react';
 export default function Privacy() {
     return (
         <MarketingLayout>
-            <Head title="Privacy Policy - D'Quizz" />
+            <Head title="Privacy Policy" />
             <section className="relative pt-20 pb-20 lg:pt-28 lg:pb-28 px-6">
                 <div className="max-w-3xl mx-auto">
                     <div className="rounded-[2rem] bg-white border border-slate-100 p-8 lg:p-12 shadow-xl shadow-slate-200/50">

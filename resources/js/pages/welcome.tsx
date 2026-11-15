@@ -10,7 +10,7 @@ import {
 export default function Welcome() {
     return (
         <MarketingLayout>
-            <Head title="D'Quizz - Turn Visitors into Customers" />
+            <Head title="D'Quizz: Custom quizzes and surveys that turn readers into leads" />
             
             {/* Hero Section */}
             <section className="relative pt-20 pb-20 lg:pt-32 lg:pb-32 px-6 overflow-hidden">

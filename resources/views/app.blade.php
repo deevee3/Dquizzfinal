@@ -110,8 +110,8 @@
             }
         </style>
 
-        <title inertia>D'Quizz — Custom quizzes and surveys that turn readers into leads</title>
-        <meta name="description" content="Custom quizzes and surveys that turn readers into leads. Starter $29, Pro $99, Agency $399.">
+        <title inertia>D'Quizz: Custom quizzes and surveys that turn readers into leads</title>
+        <meta name="description" content="D'Quizz turns readers into leads with custom quizzes and surveys. Build one, share a link, and capture the lead at the end. No sign-in to take one.">
 
         @php($markdownHead = \App\Support\MarkdownRegistry::headSignals(request()->path()))
         @if ($markdownHead)

@@ -6,7 +6,7 @@ import { Mail, MessageSquare } from 'lucide-react';
 export default function Contact() {
     return (
         <MarketingLayout>
-            <Head title="Contact - D'Quizz" />
+            <Head title="Contact" />
             
             <section className="relative pt-20 pb-20 lg:pt-32 lg:pb-32 px-6">
                 <div className="max-w-7xl mx-auto">

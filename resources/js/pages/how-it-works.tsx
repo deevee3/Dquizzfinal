@@ -14,7 +14,7 @@ import {
 export default function HowItWorks() {
     return (
         <MarketingLayout>
-            <Head title="How it works - D'Quizz" />
+            <Head title="How it works" />
 
             {/* Intro */}
             <section className="relative pt-20 pb-12 lg:pt-32 px-6">
