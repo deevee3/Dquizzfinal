@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { decodePaginationLabel } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { Download, Eye, Trash2, Users } from 'lucide-react';
@@ -182,8 +183,9 @@ export default function LeadsIndex({ leads, quizzes, selectedQuizId }: LeadsInde
                                 size="sm"
                                 disabled={!link.url}
                                 onClick={() => link.url && router.get(link.url)}
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
+                            >
+                                {decodePaginationLabel(link.label)}
+                            </Button>
                         ))}
                     </div>
                 )}

@@ -9,6 +9,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
+import { decodePaginationLabel } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { BarChart3, Copy, Edit, ExternalLink, FileText, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
@@ -179,8 +180,9 @@ export default function QuizzesIndex({ quizzes }: QuizzesIndexProps) {
                                         size="sm"
                                         disabled={!link.url}
                                         onClick={() => link.url && router.get(link.url)}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
-                                    />
+                                    >
+                                        {decodePaginationLabel(link.label)}
+                                    </Button>
                                 ))}
                             </div>
                         )}

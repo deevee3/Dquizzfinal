@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { decodePaginationLabel } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Loader2, Plus, Trash2, Users } from 'lucide-react';
@@ -190,8 +191,9 @@ export default function CampaignSubscriptions({ campaign, subscriptions, eligibl
                                         size="sm"
                                         disabled={!link.url}
                                         onClick={() => link.url && router.get(link.url)}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
-                                    />
+                                    >
+                                        {decodePaginationLabel(link.label)}
+                                    </Button>
                                 ))}
                             </div>
                         )}

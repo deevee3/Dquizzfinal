@@ -9,6 +9,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
+import { decodePaginationLabel } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { BarChart3, Edit, Mail, MoreHorizontal, Plus, Trash2, Users } from 'lucide-react';
@@ -182,8 +183,9 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
                                         size="sm"
                                         disabled={!link.url}
                                         onClick={() => link.url && router.get(link.url)}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
-                                    />
+                                    >
+                                        {decodePaginationLabel(link.label)}
+                                    </Button>
                                 ))}
                             </div>
                         )}
