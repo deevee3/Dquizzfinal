@@ -908,6 +908,7 @@ MD;
         Disallow: /q/*/results/
 
         Sitemap: {$base}/sitemap.xml
+        Sitemap: https://dquizz.glenride.com/sitemap.xml
 
         # See /llms.txt and /ai.txt for how AI agents may use this site's content.
 
@@ -916,7 +917,13 @@ MD;
 
     public static function renderSitemapXml(): string
     {
-        $base = rtrim((string) config('app.url'), '/');
+        // Host-aware: each public host's sitemap lists its own URLs so
+        // both app.dvaughnhouse.com and dquizz.glenride.com can be
+        // indexed under their own Search Console properties. Console
+        // generation (ai:generate) keeps APP_URL.
+        $base = app()->runningInConsole()
+            ? rtrim((string) config('app.url'), '/')
+            : request()->getSchemeAndHttpHost();
         $out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
         $out .= "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
 

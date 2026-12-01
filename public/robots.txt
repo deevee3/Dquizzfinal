@@ -28,5 +28,6 @@ Disallow: /api/
 Disallow: /q/*/results/
 
 Sitemap: https://app.dvaughnhouse.com/sitemap.xml
+Sitemap: https://dquizz.glenride.com/sitemap.xml
 
 # See /llms.txt and /ai.txt for how AI agents may use this site's content.
