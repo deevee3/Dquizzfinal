@@ -7,19 +7,23 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * D'Quizz Poppy Stage 1 — signed-out Company surface (2026-12-01).
+ * D'Quizz Poppy Company surface (2026-12-01).
  *
- * Stage 1 is SIGNED-OUT ONLY: no issuer, no sign-in, no scopes, no
- * Company Agent, no browser join. Every response here is the same
- * for every caller, so nothing uses Session claims (Poppy §5.3
- * forbids attributing a request with unverified claims).
+ * Stage 1 (2026-12-01) was signed-out only. Sign-in was added
+ * 2026-12-01: the issuer is the Glenride Poppy Issuer in front of
+ * Albert Pass (WorkOS) at auth.glenride.com/dquizz, verified
+ * end-to-end (Direct + Device Sign-In, DPoP-bound tokens). Every
+ * response here is still the same for every caller, so nothing
+ * uses Session claims (Poppy §5.3 forbids attributing a request
+ * with unverified claims). No D'Quizz API endpoint verifies
+ * access tokens yet — the scopes below describe what sign-in
+ * grants; per-endpoint enforcement lands with the signed-in API.
  *
  * All Poppy routes are host-gated to dquizz.glenride.com by the
  * poppy.host middleware: the same app also serves
  * app.dvaughnhouse.com, and only the Glenride host speaks as the
- * Company. Do not add an `auth`, `agent`, or
- * `browser_session_endpoint` entry until the corresponding build
- * exists and is proven.
+ * Company. Do not add an `agent` or `browser_session_endpoint`
+ * entry until the corresponding build exists and is proven.
  */
 class PoppyController extends Controller
 {
@@ -34,6 +38,17 @@ class PoppyController extends Controller
                 'name' => "D'Quizz",
                 'domain' => self::DOMAIN,
             ],
+            'auth' => [
+                'issuer' => 'https://auth.glenride.com/dquizz',
+                'scopes' => [
+                    'quizzes:read' => 'Read your quizzes and their questions',
+                    'leads:read' => 'Read your leads and submissions, including respondent contact details',
+                ],
+                'scope_hints' => [
+                    'quizzes:read' => ['changes' => 'none', 'personal_data' => false],
+                    'leads:read' => ['changes' => 'none', 'personal_data' => true],
+                ],
+            ],
             'web' => new \stdClass(),
             'tasks' => [
                 'endpoint' => 'https://'.self::DOMAIN.'/poppy/tasks',
@@ -42,9 +57,23 @@ class PoppyController extends Controller
                 [
                     'type' => 'openapi',
                     'url' => 'https://'.self::DOMAIN.'/poppy/openapi.json',
-                    'description' => 'Read public quiz pages as markdown and the markdown route catalog. Signed-out; no sign-in is offered through this description.',
+                    'description' => 'Read public quiz pages as markdown and the markdown route catalog. These endpoints are signed-out.',
                 ],
             ],
+        ], 200, [], JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * GET /.well-known/oauth-protected-resource — RFC 9728
+     * protected resource metadata (Poppy §3.2): names the issuer
+     * Personal Agents use for this domain.
+     */
+    public function protectedResource(): JsonResponse
+    {
+        return response()->json([
+            'resource' => 'https://'.self::DOMAIN,
+            'authorization_servers' => ['https://auth.glenride.com/dquizz'],
+            'scopes_supported' => ['quizzes:read', 'leads:read'],
         ], 200, [], JSON_UNESCAPED_SLASHES);
     }
 

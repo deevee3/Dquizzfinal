@@ -51,6 +51,7 @@ Route::get('/terms', function () {
 // Poppy Stage 1 (signed-out Company surface, host-gated to dquizz.glenride.com)
 Route::middleware('poppy.host')->group(function () {
     Route::get('/.well-known/poppy.json', [PoppyController::class, 'poppyJson'])->name('poppy.json');
+    Route::get('/.well-known/oauth-protected-resource', [PoppyController::class, 'protectedResource'])->name('poppy.protected-resource');
     Route::get('/poppy/tasks', [PoppyController::class, 'tasks'])->name('poppy.tasks');
     Route::get('/poppy/openapi.json', [PoppyController::class, 'openapi'])->name('poppy.openapi');
     Route::post('/poppy/feedback', [PoppyController::class, 'feedback'])->name('poppy.feedback');

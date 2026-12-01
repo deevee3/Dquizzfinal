@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * D'Quizz Poppy Stage 1 (2026-12-01): host-gated discovery, tasks,
- * OpenAPI, feedback, and Session-presence logging. Signed-out only.
+ * D'Quizz Poppy (2026-12-01): host-gated discovery, tasks,
+ * OpenAPI, feedback, Session-presence logging, and issuer wiring
+ * (auth in poppy.json + RFC 9728 protected resource metadata).
  */
 class PoppyTest extends TestCase
 {
@@ -24,12 +25,29 @@ class PoppyTest extends TestCase
             ->assertJsonPath('protocol_version', '1.0')
             ->assertJsonPath('organization.domain', 'dquizz.glenride.com')
             ->assertJsonPath('tasks.endpoint', self::BASE.'/poppy/tasks')
-            ->assertJsonMissingPath('auth');
+            ->assertJsonPath('auth.issuer', 'https://auth.glenride.com/dquizz')
+            ->assertJsonPath('auth.scopes.quizzes:read', 'Read your quizzes and their questions')
+            ->assertJsonPath('auth.scope_hints.leads:read.personal_data', true);
     }
 
     public function test_poppy_json_404_on_other_host(): void
     {
         $this->getJson('https://app.dvaughnhouse.com/.well-known/poppy.json')
+            ->assertNotFound();
+    }
+
+    public function test_protected_resource_on_company_host(): void
+    {
+        $this->getJson(self::BASE.'/.well-known/oauth-protected-resource')
+            ->assertOk()
+            ->assertJsonPath('resource', self::BASE)
+            ->assertJsonPath('authorization_servers.0', 'https://auth.glenride.com/dquizz')
+            ->assertJsonPath('scopes_supported', ['quizzes:read', 'leads:read']);
+    }
+
+    public function test_protected_resource_404_on_other_host(): void
+    {
+        $this->getJson('https://app.dvaughnhouse.com/.well-known/oauth-protected-resource')
             ->assertNotFound();
     }
 
