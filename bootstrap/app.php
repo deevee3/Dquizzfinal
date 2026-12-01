@@ -24,14 +24,17 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             \App\Http\Middleware\NegotiateMarkdown::class,
+            \App\Http\Middleware\PoppySessionLog::class,
         ]);
 
         $middleware->alias([
             'subscribed' => EnsureUserIsSubscribed::class,
+            'poppy.host' => \App\Http\Middleware\PoppyHostGate::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
             'stripe/*',
+            'poppy/feedback',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

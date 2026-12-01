@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\MarkdownController;
 use App\Http\Controllers\PublicQuizController;
+use App\Http\Controllers\PoppyController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\SubmissionController;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,14 @@ Route::get('/terms', function () {
 // routes are registered BEFORE /q/{slug} so a "slug.md" request is
 // never mistaken for a quiz slug. Results pages (/q/{slug}/results/…)
 // are token-gated and private: their .md form is a markdown 404.
+// Poppy Stage 1 (signed-out Company surface, host-gated to dquizz.glenride.com)
+Route::middleware('poppy.host')->group(function () {
+    Route::get('/.well-known/poppy.json', [PoppyController::class, 'poppyJson'])->name('poppy.json');
+    Route::get('/poppy/tasks', [PoppyController::class, 'tasks'])->name('poppy.tasks');
+    Route::get('/poppy/openapi.json', [PoppyController::class, 'openapi'])->name('poppy.openapi');
+    Route::post('/poppy/feedback', [PoppyController::class, 'feedback'])->name('poppy.feedback');
+});
+
 Route::get('/llms.txt', [MarkdownController::class, 'llms'])->name('md.llms');
 Route::get('/llms-full.txt', [MarkdownController::class, 'llmsFull'])->name('md.llms-full');
 Route::get('/ai.txt', [MarkdownController::class, 'ai'])->name('md.ai');
