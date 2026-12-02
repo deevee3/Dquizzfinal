@@ -14,7 +14,7 @@ return [
     | The live URL is NOT confirmed in this repo: config/app.php and
     | .env.example both default APP_URL to http://localhost, and no
     | production URL appears anywhere in the code. The candidate
-    | https://app.dvaughnhouse.com (linked from the gateway's project list)
+    | https://dquizz.glenride.com (linked from the gateway's project list)
     | is unconfirmed. Set APP_URL in production .env to the real URL;
     | every canonical URL in the AI-readable files is built from it.
     |
