@@ -75,6 +75,16 @@ Route::post('/q/{slug}/submit', [PublicQuizController::class, 'submit'])
     ->name('public.quiz.submit')
     ->middleware('throttle:6,1'); // Limit to 6 submissions per minute
 Route::get('/q/{slug}/results/{token}', [PublicQuizController::class, 'results'])->name('public.quiz.results');
+// Share-card loop: email unlock for the full report, browser-rendered
+// card upload + stable card URL, and the OG share landing page.
+Route::post('/q/{slug}/results/{token}/unlock', [PublicQuizController::class, 'unlock'])
+    ->name('public.quiz.unlock')
+    ->middleware('throttle:6,1');
+Route::post('/q/{slug}/results/{token}/card', [PublicQuizController::class, 'storeCard'])
+    ->name('public.quiz.card.store')
+    ->middleware('throttle:10,1');
+Route::get('/q/{slug}/results/{token}/card.png', [PublicQuizController::class, 'cardImage'])->name('public.quiz.card');
+Route::get('/q/{slug}/share/{token}', [PublicQuizController::class, 'share'])->name('public.quiz.share');
 
 Route::middleware(
     ['auth', ValidateAuthSession::class]

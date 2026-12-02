@@ -1,13 +1,15 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Head } from '@inertiajs/react';
+import { Input } from '@/components/ui/input';
+import { Head, useForm } from '@inertiajs/react';
 import html2canvas from 'html2canvas';
-import { Award, Check, Download, ExternalLink, Facebook, Link2, Linkedin, Mail, MessageCircle, Share2, Twitter } from 'lucide-react';
+import { Award, Check, Download, ExternalLink, Facebook, Link2, Linkedin, Lock, Mail, MessageCircle, Share2, Twitter } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Quiz {
     id: number;
     title: string;
+    slug: string;
     brand_settings: {
         primary_color?: string;
         secondary_color?: string;
@@ -21,7 +23,13 @@ interface Quiz {
 interface Submission {
     id: number;
     total_score: number;
+    max_score: number | null;
     dimension_scores: Record<string, number> | null;
+    report_locked: boolean;
+    share_url: string;
+    card_url: string;
+    card_store_url: string;
+    unlock_url: string;
 }
 
 interface Outcome {
@@ -47,7 +55,10 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
     const [copied, setCopied] = useState(false);
     const [isGeneratingImage, setIsGeneratingImage] = useState(false);
     const [canNativeShare, setCanNativeShare] = useState(false);
-    const resultsCardRef = useRef<HTMLDivElement>(null);
+    const shareCardRef = useRef<HTMLDivElement>(null);
+    const cardUploadedRef = useRef(false);
+
+    const unlockForm = useForm({ email: '', website: '' });
 
     useEffect(() => {
         setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
@@ -56,23 +67,63 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
     const primaryColor = quiz.brand_settings?.primary_color || '#E97451';
     const ctaLabel = outcome?.cta_override?.label || quiz.cta_settings?.label || 'Learn More';
     const ctaUrl = outcome?.cta_override?.url || quiz.cta_settings?.url;
+    const scoreText = submission.max_score
+        ? `${submission.total_score}/${submission.max_score}`
+        : `${submission.total_score}`;
+
+    const renderCardBlob = async (): Promise<Blob | null> => {
+        if (!shareCardRef.current) return null;
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const canvas = await html2canvas(shareCardRef.current, {
+            backgroundColor: '#ffffff',
+            scale: 1,
+            useCORS: true,
+            logging: false,
+        } as any);
+
+        return new Promise((resolve) => {
+            canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
+        });
+    };
+
+    // Render the share card once and upload it, so the share link unfurls
+    // with the card image on X/LinkedIn. Silent on failure: sharing still
+    // works without the image, it just unfurls as text.
+    useEffect(() => {
+        if (cardUploadedRef.current) return;
+        cardUploadedRef.current = true;
+
+        (async () => {
+            try {
+                const blob = await renderCardBlob();
+                if (!blob) return;
+
+                const xsrf = document.cookie
+                    .split('; ')
+                    .find((row) => row.startsWith('XSRF-TOKEN='))
+                    ?.split('=')[1];
+
+                const formData = new FormData();
+                formData.append('card', blob, 'quiz-result-card.png');
+
+                await fetch(submission.card_store_url, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin',
+                    headers: xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {},
+                });
+            } catch {
+                // Card upload is best-effort.
+            }
+        })();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const generateShareImage = async (): Promise<Blob | null> => {
-        if (!resultsCardRef.current) return null;
-
         setIsGeneratingImage(true);
         try {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const canvas = await html2canvas(resultsCardRef.current, {
-                backgroundColor: '#f8fafc',
-                scale: 2,
-                useCORS: true,
-                logging: false,
-            } as any);
-
-            return new Promise((resolve) => {
-                canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
-            });
+            return await renderCardBlob();
         } catch (error) {
             console.error('Failed to generate image:', error);
             return null;
@@ -82,7 +133,7 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
     };
 
     const handleCopyLink = async () => {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(submission.share_url);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     };
@@ -101,58 +152,53 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
         URL.revokeObjectURL(url);
     };
 
-    // Generate share text based on outcome/score
+    // Share text leads with the score and what the reader gets.
+    // Every share hands out the share landing URL, which sends the
+    // reader to the quiz itself, not to this results page.
     const getShareText = (platform: 'twitter' | 'facebook' | 'linkedin' | 'whatsapp' | 'email') => {
-        const resultText = outcome
-            ? `I got "${outcome.name}"`
-            : `I scored ${submission.total_score} points`;
-        
-        const baseText = `${resultText} on the ${quiz.title} quiz!`;
-        
+        const verdict = outcome ? ` Verdict: ${outcome.name}.` : '';
+        const baseText = `I scored ${scoreText} on "${quiz.title}".${verdict} Two minutes and you get your own call. See where you land:`;
+
         switch (platform) {
             case 'twitter':
-                return `🎯 ${baseText} Can you beat my score? Take the quiz and find out! 👇`;
+                return baseText;
             case 'facebook':
-                return `🎯 ${baseText}\n\nThink you can do better? Take the quiz and challenge me!`;
+                return `${baseText}\n\n${submission.share_url}`;
             case 'linkedin':
-                return `I just completed the "${quiz.title}" quiz and ${outcome ? `got "${outcome.name}"` : `scored ${submission.total_score} points`}!\n\nIt was a great way to test my knowledge. Try it yourself and see how you compare!`;
+                return `I scored ${scoreText} on "${quiz.title}".${verdict}\n\nWorth two minutes if a repetitive task is eating your week. It ends with a clear next step, not a sales pitch.\n\n${submission.share_url}`;
             case 'whatsapp':
-                return `🎯 ${baseText}\n\nThink you can beat my score? Take the quiz here:`;
+                return baseText;
             case 'email':
-                return `Hey!\n\n${baseText}\n\nI thought you might enjoy taking this quiz too. Click the link below to try it:\n\n${window.location.href}\n\nLet me know how you do!`;
+                return `Hey,\n\n${baseText}\n\n${submission.share_url}\n\nLet me know where you land.`;
             default:
                 return baseText;
         }
     };
 
     const getEmailSubject = () => {
-        return outcome
-            ? `I got "${outcome.name}" on ${quiz.title} - Try it!`
-            : `Check out my score on ${quiz.title}!`;
+        return `I scored ${scoreText} on "${quiz.title}"`;
     };
 
     const handleShareTwitter = () => {
         const text = getShareText('twitter');
-        const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.href)}`;
+        const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(submission.share_url)}`;
         window.open(url, '_blank', 'width=550,height=420');
     };
 
     const handleShareFacebook = () => {
         // Facebook uses quote parameter for pre-filled text
         const text = getShareText('facebook');
-        const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}&quote=${encodeURIComponent(text)}`;
+        const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(submission.share_url)}&quote=${encodeURIComponent(text)}`;
         window.open(url, '_blank', 'width=550,height=420');
     };
 
     const handleShareLinkedIn = () => {
-        // LinkedIn uses title and summary for pre-filled content
-        const text = getShareText('linkedin');
-        const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`;
+        const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(submission.share_url)}`;
         window.open(url, '_blank', 'width=550,height=420');
     };
 
     const handleShareWhatsApp = () => {
-        const text = `${getShareText('whatsapp')} ${window.location.href}`;
+        const text = `${getShareText('whatsapp')} ${submission.share_url}`;
         const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
     };
@@ -171,8 +217,8 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
 
         const shareData: ShareData = {
             title: `${quiz.title} - My Results`,
-            text: outcome ? `I got: ${outcome.name}` : `My score: ${submission.total_score}`,
-            url: window.location.href,
+            text: `I scored ${scoreText} on "${quiz.title}".${outcome ? ` Verdict: ${outcome.name}.` : ''} See where you land:`,
+            url: submission.share_url,
         };
 
         // Try to share with image if Web Share API Level 2 is supported
@@ -205,7 +251,7 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
             <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
                 <div className="mx-auto max-w-2xl px-4 py-12">
                     {/* Results Card */}
-                    <Card ref={resultsCardRef} className="border-0 shadow-xl">
+                    <Card className="border-0 shadow-xl">
                         <CardHeader className="text-center">
                             <div
                                 className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
@@ -232,9 +278,55 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
                                     className="mt-2 text-5xl font-bold"
                                     style={{ color: primaryColor }}
                                 >
-                                    {submission.total_score}
+                                    {scoreText}
                                 </div>
                             </div>
+
+                            {/* Full report email gate */}
+                            {submission.report_locked && (
+                                <div className="space-y-4 rounded-lg border border-dashed p-6 text-center">
+                                    <Lock className="mx-auto h-6 w-6" style={{ color: primaryColor }} />
+                                    <h3 className="font-semibold">Your full breakdown is ready</h3>
+                                    <p className="text-sm text-muted-foreground">
+                                        Drop your email and get the score breakdown plus what to do next, spelled out. No spam, just your report.
+                                    </p>
+                                    <form
+                                        className="mx-auto flex max-w-sm flex-col gap-2 sm:flex-row"
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            unlockForm.post(submission.unlock_url, { preserveScroll: true });
+                                        }}
+                                    >
+                                        {/* Honeypot, same as quiz submit */}
+                                        <input
+                                            type="text"
+                                            name="website"
+                                            value={unlockForm.data.website}
+                                            onChange={(e) => unlockForm.setData('website', e.target.value)}
+                                            className="hidden"
+                                            tabIndex={-1}
+                                            autoComplete="off"
+                                        />
+                                        <Input
+                                            type="email"
+                                            required
+                                            placeholder="you@company.com"
+                                            value={unlockForm.data.email}
+                                            onChange={(e) => unlockForm.setData('email', e.target.value)}
+                                        />
+                                        <Button
+                                            type="submit"
+                                            disabled={unlockForm.processing}
+                                            style={{ backgroundColor: primaryColor }}
+                                        >
+                                            {unlockForm.processing ? 'Unlocking...' : 'Unlock my report'}
+                                        </Button>
+                                    </form>
+                                    {unlockForm.errors.email && (
+                                        <p className="text-sm text-red-600">{unlockForm.errors.email}</p>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Dimension Scores */}
                             {submission.dimension_scores && Object.keys(submission.dimension_scores).length > 0 && (
@@ -392,6 +484,47 @@ export default function PublicResults({ quiz, submission, outcome }: ResultsPage
                     <div className="mt-8 text-center text-sm text-muted-foreground">
                         <p>Powered by D'Quizz</p>
                     </div>
+                </div>
+            </div>
+
+            {/* Share card: rendered off-screen at 1200x630 with real DOM text,
+                captured by html2canvas and uploaded for OG unfurls.
+                Inline styles only so the capture stays faithful. */}
+            <div
+                ref={shareCardRef}
+                style={{
+                    position: 'absolute',
+                    left: '-9999px',
+                    top: 0,
+                    width: '1200px',
+                    height: '630px',
+                    backgroundColor: '#ffffff',
+                    fontFamily: "'Instrument Sans', system-ui, sans-serif",
+                    color: '#0f172a',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '60px',
+                    boxSizing: 'border-box',
+                    textAlign: 'center',
+                }}
+            >
+                <div style={{ fontSize: '28px', fontWeight: 600, color: primaryColor, letterSpacing: '2px' }}>
+                    D'QUIZZ
+                </div>
+                <div style={{ fontSize: '40px', fontWeight: 700, marginTop: '28px', maxWidth: '980px' }}>
+                    {quiz.title}
+                </div>
+                <div style={{ fontSize: '24px', color: '#64748b', marginTop: '36px' }}>I scored</div>
+                <div style={{ fontSize: '150px', fontWeight: 800, lineHeight: 1.05, color: primaryColor }}>
+                    {scoreText}
+                </div>
+                {outcome && (
+                    <div style={{ fontSize: '36px', fontWeight: 700, marginTop: '24px' }}>{outcome.name}</div>
+                )}
+                <div style={{ fontSize: '24px', color: '#64748b', marginTop: '28px' }}>
+                    Two minutes and you get your own call.
                 </div>
             </div>
         </>

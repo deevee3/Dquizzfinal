@@ -11,6 +11,7 @@ use App\Models\SubmissionAnswer;
 use App\Services\CampaignSubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -210,37 +211,197 @@ class PublicQuizController extends Controller
     /**
      * Display quiz results. Looked up by unguessable view token —
      * sequential IDs would let anyone enumerate other takers' results.
+     *
+     * Share-card loop: the score, outcome and share card are free.
+     * For quizzes listed in config('dquizz.report_gate_slugs'), the
+     * detailed breakdown (dimension scores + outcome content blocks)
+     * unlocks with an email — see unlock(). Outcome CTAs are never gated.
      */
     public function results(string $slug, string $token)
     {
-        $quiz = Quiz::where('slug', $slug)->firstOrFail();
-        $submission = Submission::where('view_token', $token)->firstOrFail();
-
-        // Verify submission belongs to this quiz
-        if ($submission->quiz_id !== $quiz->id) {
-            abort(404);
-        }
+        [$quiz, $submission] = $this->findSubmission($slug, $token);
 
         $submission->load(['resultOutcome', 'answers.question']);
+
+        $reportUnlocked = ! $this->reportGated($quiz) || $submission->lead_id !== null;
 
         return Inertia::render('public/results', [
             'quiz' => [
                 'id' => $quiz->id,
                 'title' => $quiz->title,
+                'slug' => $quiz->slug,
                 'brand_settings' => $quiz->brand_settings,
                 'cta_settings' => $quiz->cta_settings,
             ],
             'submission' => [
                 'id' => $submission->id,
                 'total_score' => $submission->total_score,
-                'dimension_scores' => $submission->dimension_scores,
+                'max_score' => $this->maxScore($quiz),
+                'dimension_scores' => $reportUnlocked ? $submission->dimension_scores : null,
+                'report_locked' => ! $reportUnlocked,
+                'share_url' => route('public.quiz.share', ['slug' => $slug, 'token' => $token]),
+                'card_url' => route('public.quiz.card', ['slug' => $slug, 'token' => $token]),
+                'card_store_url' => route('public.quiz.card.store', ['slug' => $slug, 'token' => $token]),
+                'unlock_url' => route('public.quiz.unlock', ['slug' => $slug, 'token' => $token]),
             ],
             'outcome' => $submission->resultOutcome ? [
                 'name' => $submission->resultOutcome->name,
                 'description' => $submission->resultOutcome->description,
-                'content_blocks' => $submission->resultOutcome->content_blocks,
+                'content_blocks' => $reportUnlocked ? $submission->resultOutcome->content_blocks : null,
                 'cta_override' => $submission->resultOutcome->cta_override,
             ] : null,
         ]);
+    }
+
+    /**
+     * Unlock the full report on a gated results page with an email.
+     * Uses the same Lead path as quiz submission — no new storage.
+     */
+    public function unlock(Request $request, string $slug, string $token)
+    {
+        [$quiz, $submission] = $this->findSubmission($slug, $token);
+
+        // Honeypot check, same as submit()
+        if ($request->filled('website')) {
+            abort(422, 'Spam detected.');
+        }
+
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
+        ]);
+
+        $visitorId = $request->cookie('visitor_id') ?? (string) Str::uuid();
+
+        $lead = Lead::updateOrCreate(
+            [
+                'quiz_id' => $quiz->id,
+                'email' => $validated['email'],
+            ],
+            [
+                'visitor_id' => $visitorId,
+            ]
+        );
+
+        $subscriptionService = new CampaignSubscriptionService();
+        $subscriptionService->subscribeFromQuiz($quiz, $lead);
+
+        if ($submission->lead_id !== $lead->id) {
+            $submission->update(['lead_id' => $lead->id]);
+        }
+
+        return redirect()->route('public.quiz.results', [
+            'slug' => $quiz->slug,
+            'token' => $token,
+        ]);
+    }
+
+    /**
+     * Store the browser-rendered share card PNG for a submission.
+     * The card is rendered client-side from real DOM text (no AI text),
+     * then uploaded here so crawlers can fetch it at a stable URL.
+     */
+    public function storeCard(Request $request, string $slug, string $token)
+    {
+        $this->findSubmission($slug, $token);
+
+        $request->validate([
+            'card' => 'required|image|mimes:png|max:2048',
+        ]);
+
+        $request->file('card')->storeAs('share-cards', $token . '.png');
+
+        return response()->noContent();
+    }
+
+    /**
+     * Serve a stored share card PNG (og:image target).
+     */
+    public function cardImage(string $slug, string $token)
+    {
+        $this->findSubmission($slug, $token);
+
+        $path = 'share-cards/' . $token . '.png';
+        if (! Storage::exists($path)) {
+            abort(404);
+        }
+
+        return Storage::response($path, 'quiz-result-card.png', [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    /**
+     * Share landing page: OG meta for crawlers, quiz redirect for humans.
+     * This is the URL the share buttons hand out — never the raw results
+     * URL, so a click lands on the quiz, not on someone else's result.
+     */
+    public function share(string $slug, string $token)
+    {
+        [$quiz, $submission] = $this->findSubmission($slug, $token);
+
+        $submission->load('resultOutcome');
+
+        $cardExists = Storage::exists('share-cards/' . $token . '.png');
+
+        return view('share', [
+            'quiz' => $quiz,
+            'submission' => $submission,
+            'outcome' => $submission->resultOutcome,
+            'maxScore' => $this->maxScore($quiz),
+            'cardUrl' => $cardExists
+                ? route('public.quiz.card', ['slug' => $slug, 'token' => $token])
+                : null,
+            'quizUrl' => route('public.quiz.show', $slug),
+        ]);
+    }
+
+    /**
+     * Resolve a quiz + submission by slug and view token.
+     * The token is the capability — same rule as results().
+     */
+    private function findSubmission(string $slug, string $token): array
+    {
+        $quiz = Quiz::where('slug', $slug)->firstOrFail();
+        $submission = Submission::where('view_token', $token)->firstOrFail();
+
+        if ($submission->quiz_id !== $quiz->id) {
+            abort(404);
+        }
+
+        return [$quiz, $submission];
+    }
+
+    /**
+     * Whether this quiz gates its detailed report behind an email.
+     * Scoped by slug in config so other quizzes keep today's behavior.
+     */
+    private function reportGated(Quiz $quiz): bool
+    {
+        return in_array($quiz->slug, config('dquizz.report_gate_slugs', []), true);
+    }
+
+    /**
+     * Maximum possible score: sum of each choice question's best option,
+     * plus scale maxima from question metadata. Null when a scale
+     * question has no known maximum (UI then shows the raw score).
+     */
+    private function maxScore(Quiz $quiz): ?int
+    {
+        $quiz->loadMissing('questions.answerOptions');
+
+        $max = 0;
+        foreach ($quiz->questions as $question) {
+            if ($question->hasChoices()) {
+                $max += (int) $question->answerOptions->max('score_value');
+            } elseif ($question->type === 'scale') {
+                $scaleMax = $question->metadata['max'] ?? null;
+                if ($scaleMax === null) {
+                    return null;
+                }
+                $max += (int) $scaleMax;
+            }
+        }
+
+        return $max > 0 ? $max : null;
     }
 }
