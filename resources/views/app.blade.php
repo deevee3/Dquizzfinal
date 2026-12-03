@@ -112,6 +112,15 @@
 
         <title inertia>D'Quizz: Custom quizzes and surveys that turn readers into leads</title>
         <meta name="description" content="D'Quizz turns readers into leads with custom quizzes and surveys. Build one, share a link, and capture the lead at the end. No sign-in to take one.">
+        <meta property="og:title" content="D'Quizz: Custom quizzes and surveys that turn readers into leads">
+        <meta property="og:description" content="D'Quizz turns readers into leads with custom quizzes and surveys. Build one, share a link, and capture the lead at the end. No sign-in to take one.">
+        <meta property="og:url" content="https://dquizz.glenride.com/">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="https://dquizz.glenride.com/og-card.png">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="D'Quizz: Custom quizzes and surveys that turn readers into leads">
+        <meta name="twitter:description" content="D'Quizz turns readers into leads with custom quizzes and surveys. Build one, share a link, and capture the lead at the end. No sign-in to take one.">
+        <meta name="twitter:image" content="https://dquizz.glenride.com/og-card.png">
 
         @php($markdownHead = \App\Support\MarkdownRegistry::headSignals(request()->path()))
         @if ($markdownHead)
@@ -140,7 +149,7 @@
                     <li>Pro — $99</li>
                     <li>Agency — $399</li>
                 </ul>
-                <p style="margin-top:20px;font-size:16px;"><a href="https://app.dvaughnhouse.com" style="color:#B84A2B;">Visit D'Quizz</a></p>
+                <p style="margin-top:20px;font-size:16px;"><a href="https://dquizz.glenride.com" style="color:#B84A2B;">Visit D'Quizz</a></p>
             </div>
         </noscript>
         @inertia
