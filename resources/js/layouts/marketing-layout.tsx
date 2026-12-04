@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button';
 import { dashboard, login } from '@/routes';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Globe2, ShieldCheck } from 'lucide-react';
 import { PropsWithChildren } from 'react';
 
 export default function MarketingLayout({ children }: PropsWithChildren) {
@@ -58,7 +57,7 @@ export default function MarketingLayout({ children }: PropsWithChildren) {
 
             {/* Footer */}
             <footer className="relative z-10 border-t border-[#E97451]/10 bg-white py-12 px-6">
-                <div className="max-w-7xl mx-auto grid md:grid-cols-4 gap-12">
+                <div className="max-w-7xl mx-auto grid md:grid-cols-5 gap-12">
                     <div className="col-span-2">
                         <div className="flex items-center gap-2 mb-6">
                             <img src="/dquizz-logo.png" alt="D'Quizz" className="h-9 w-auto" />
@@ -66,6 +65,14 @@ export default function MarketingLayout({ children }: PropsWithChildren) {
                         <p className="text-slate-500 max-w-sm">
                             Transforming passive visitors into engaged prospects through the power of quiz funnels.
                         </p>
+                    </div>
+                    <div>
+                        <h4 className="font-bold mb-6 text-slate-900">Product</h4>
+                        <ul className="space-y-4 text-slate-500">
+                            <li><Link href="/how-it-works" className="hover:text-[#E97451] transition-colors">How It Works</Link></li>
+                            <li><Link href="/pricing" className="hover:text-[#E97451] transition-colors">Pricing</Link></li>
+                            <li><Link href="/login" className="hover:text-[#E97451] transition-colors">Sign In</Link></li>
+                        </ul>
                     </div>
                     <div>
                         <h4 className="font-bold mb-6 text-slate-900">Company</h4>
@@ -84,10 +91,10 @@ export default function MarketingLayout({ children }: PropsWithChildren) {
                     </div>
                 </div>
                 <div className="max-w-7xl mx-auto mt-12 pt-8 border-t border-[#E97451]/10 flex flex-col md:flex-row justify-between items-center text-slate-500 text-sm">
-                    <p>&copy; {new Date().getFullYear()} D'Quizz. All rights reserved.</p>
-                    <div className="flex gap-6 mt-4 md:mt-0">
-                        <Globe2 className="w-5 h-5 cursor-pointer hover:text-[#E97451] transition-colors" />
-                        <ShieldCheck className="w-5 h-5 cursor-pointer hover:text-[#E97451] transition-colors" />
+                    <p>&copy; {new Date().getFullYear()} D'Quizz by Glenride. All rights reserved.</p>
+                    <div className="flex items-center gap-4 mt-4 md:mt-0">
+                        <a href="https://marketingdb.live" target="_blank" rel="noopener noreferrer nofollow sponsored"><img src="https://marketingdb.live/badge.svg" alt="Launched on MarketingDB" width="190" height="44" /></a>
+                        <a href="https://www.uneed.best/tool/dquizz" target="_blank" rel="noopener"><img src="https://www.uneed.best/EMBED3B.png" alt="Launching Soon on Uneed" style={{ width: '250px' }} /></a>
                     </div>
                 </div>
             </footer>

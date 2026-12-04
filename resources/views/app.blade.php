@@ -85,6 +85,14 @@
 
             #loading-shell {
                 background-color: #fff;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                padding: 48px 24px;
+                font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
             }
 
             #loading-shell .shell-brand,
@@ -153,14 +161,10 @@
             </div>
         </noscript>
         @inertia
-        <div id="loading-shell" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 24px;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;">
+        <div id="loading-shell">
             <div class="shell-brand" style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">D'Quizz</div>
             <div class="shell-title" style="margin-top:16px;font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-0.02em;max-width:640px;">Turn Curious Visitors<br><span style="color:#B84A2B;">Into Ready Buyers</span></div>
             <div class="shell-sub" style="margin-top:16px;font-size:16px;">Loading…</div>
-        </div>
-        <div style="background:#fff;text-align:center;padding:16px 0 28px;">
-            <a href="https://marketingdb.live" target="_blank" rel="noopener noreferrer nofollow sponsored"><img src="https://marketingdb.live/badge.svg" alt="Launched on MarketingDB" width="190" height="44"/></a>
-            <a href="https://www.uneed.best/tool/dquizz" target="_blank" rel="noopener" style="margin-left:16px;"><img src="https://www.uneed.best/EMBED3B.png" alt="Launching Soon on Uneed" style="width: 250px;" /></a>
         </div>
     </body>
 </html>
